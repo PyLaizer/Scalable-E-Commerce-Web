@@ -1,6 +1,14 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
+import { AppProviders } from "@/providers/app-providers";
 import "./globals.css";
+
+const instrumentSerif = Instrument_Serif({
+  variable: "--font-instrument-serif",
+  subsets: ["latin"],
+  weight: ["400"],
+  style: ["normal", "italic"],
+});
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -14,11 +22,11 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "Scalable E-Commerce Storefront",
-    template: "%s | Scalable E-Commerce",
+    default: "KŌRA — Architectural Objects Atelier",
+    template: "%s | KŌRA",
   },
   description:
-    "Modern scalable e-commerce storefront and admin platform powered by Next.js App Router.",
+    "Architectural objects shaped from raw travertine, brushed aluminum, and unglazed stoneware — crafted for quiet permanence.",
 };
 
 export default function RootLayout({
@@ -27,11 +35,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} min-h-screen antialiased`}
+        className={`${instrumentSerif.variable} ${geistSans.variable} ${geistMono.variable} min-h-screen antialiased`}
       >
-        {children}
+        <AppProviders>{children}</AppProviders>
       </body>
     </html>
   );
