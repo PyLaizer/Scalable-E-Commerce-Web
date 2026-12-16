@@ -8,10 +8,11 @@ import { AddressesPanel } from "./addresses-panel";
 import { ProfilePanel } from "./profile-panel";
 
 const replaceMock = vi.fn();
+const pushMock = vi.fn();
 let mockSearchParams = new URLSearchParams();
 
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ replace: replaceMock }),
+  useRouter: () => ({ replace: replaceMock, push: pushMock }),
   useSearchParams: () => mockSearchParams,
 }));
 
@@ -38,6 +39,7 @@ describe("Stage 2 Account Panels", () => {
     vi.stubGlobal("fetch", fetchMock);
     fetchMock.mockReset();
     replaceMock.mockReset();
+    pushMock.mockReset();
     mockSearchParams = new URLSearchParams();
     useAuthStore.getState().setSession({
       accessToken: "active-token",
@@ -155,6 +157,71 @@ describe("Stage 2 Account Panels", () => {
     expect(
       await screen.findByRole("button", { name: /resend in 45s/i })
     ).toBeDisabled();
+  });
+
+  it("ProfilePanel updates password via PATCH /users/me/password and signs out", async () => {
+    const user = userEvent.setup();
+    fetchMock
+      .mockResolvedValueOnce(
+        jsonResponse({
+          id: "u1",
+          email: "elena@kora-atelier.com",
+          firstName: "Elena",
+          lastName: "Vance",
+          role: "CUSTOMER",
+        })
+      )
+      .mockResolvedValueOnce(
+        jsonResponse({ message: "Password updated successfully" })
+      );
+
+    renderWithQuery(<ProfilePanel />);
+
+    await user.type(
+      await screen.findByLabelText(/^current password$/i),
+      "OldP@ssword123"
+    );
+    await user.type(
+      screen.getByLabelText(/^new password$/i),
+      "NewStrongP@ss456"
+    );
+    await user.click(screen.getByRole("button", { name: /update password/i }));
+
+    await waitFor(() => {
+      expect(useAuthStore.getState().user).toBeNull();
+    });
+    expect(pushMock).toHaveBeenCalledWith("/login");
+  });
+
+  it("ProfilePanel revokes all sessions via POST /auth/logout-all after inline confirmation", async () => {
+    const user = userEvent.setup();
+    fetchMock
+      .mockResolvedValueOnce(
+        jsonResponse({
+          id: "u1",
+          email: "elena@kora-atelier.com",
+          firstName: "Elena",
+          lastName: "Vance",
+          role: "CUSTOMER",
+        })
+      )
+      .mockResolvedValueOnce(
+        jsonResponse({ message: "All sessions revoked successfully" })
+      );
+
+    renderWithQuery(<ProfilePanel />);
+
+    await user.click(
+      await screen.findByRole("button", { name: /sign out all devices/i })
+    );
+    await user.click(
+      await screen.findByRole("button", { name: /confirm sign out all/i })
+    );
+
+    await waitFor(() => {
+      expect(useAuthStore.getState().user).toBeNull();
+    });
+    expect(pushMock).toHaveBeenCalledWith("/login");
   });
 
   it("AddressesPanel renders saved addresses and handles inline delete confirmation", async () => {

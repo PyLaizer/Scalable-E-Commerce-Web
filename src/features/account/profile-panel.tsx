@@ -2,24 +2,54 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AnimatePresence, motion } from "framer-motion";
-import { CheckCircle2, Loader2, Mail, X } from "lucide-react";
+import {
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  Loader2,
+  LogOut,
+  Mail,
+  ShieldCheck,
+  X,
+} from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
+import { evaluatePasswordStrength } from "@/features/auth/schemas";
 import {
   extractRetryAfterSeconds,
+  useLogoutAll,
   useResendVerification,
 } from "@/features/auth/use-auth";
 import { useAuthStore } from "@/stores";
-import { profileSchema, type ProfileInput } from "./schemas";
-import { useProfile, useUpdateProfile } from "./use-account";
+import {
+  changePasswordSchema,
+  profileSchema,
+  type ChangePasswordInput,
+  type ProfileInput,
+} from "./schemas";
+import { useChangePassword, useProfile, useUpdateProfile } from "./use-account";
 
 const KORA_EASE: [number, number, number, number] = [0.2, 0, 0, 1];
+
+const TONE_BAR_CLASSES = {
+  muted: "bg-border",
+  destructive: "bg-destructive",
+  warning: "bg-warning",
+  success: "bg-success",
+} as const;
+
+const TONE_TEXT_CLASSES = {
+  muted: "text-muted-foreground",
+  destructive: "text-destructive",
+  warning: "text-warning",
+  success: "text-success",
+} as const;
 
 export function ProfilePanel() {
   const router = useRouter();
@@ -27,9 +57,15 @@ export function ProfilePanel() {
   const storeUser = useAuthStore((state) => state.user);
   const { data: fetchedUser, isLoading } = useProfile();
   const updateProfileMutation = useUpdateProfile();
+  const changePasswordMutation = useChangePassword();
+  const logoutAllMutation = useLogoutAll();
   const resendVerificationMutation = useResendVerification();
+
   const [welcomeDismissed, setWelcomeDismissed] = useState(false);
   const [cooldownSeconds, setCooldownSeconds] = useState(0);
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [confirmLogoutAll, setConfirmLogoutAll] = useState(false);
 
   useEffect(() => {
     if (cooldownSeconds <= 0) return;
@@ -74,6 +110,21 @@ export function ProfilePanel() {
     },
   });
 
+  const {
+    register: registerPassword,
+    handleSubmit: handlePasswordSubmit,
+    control: passwordControl,
+    reset: resetPasswordForm,
+    formState: { errors: passwordErrors },
+  } = useForm<ChangePasswordInput>({
+    resolver: zodResolver(changePasswordSchema),
+    defaultValues: { currentPassword: "", newPassword: "" },
+  });
+
+  const newPasswordValue =
+    useWatch({ control: passwordControl, name: "newPassword" }) ?? "";
+  const passwordStrength = evaluatePasswordStrength(newPasswordValue);
+
   useEffect(() => {
     if (activeUser) {
       reset({
@@ -84,7 +135,7 @@ export function ProfilePanel() {
     }
   }, [activeUser, reset]);
 
-  const onSubmit = (values: ProfileInput) => {
+  const onSubmitProfile = (values: ProfileInput) => {
     updateProfileMutation.mutate(values, {
       onSuccess: (updated) => {
         reset({
@@ -96,10 +147,19 @@ export function ProfilePanel() {
     });
   };
 
+  const onSubmitPassword = (values: ChangePasswordInput) => {
+    changePasswordMutation.mutate(values, {
+      onSuccess: () => {
+        resetPasswordForm();
+      },
+    });
+  };
+
   if (isLoading && !activeUser) {
     return (
       <div className="flex flex-col gap-6">
         <Skeleton className="h-72 w-full" />
+        <Skeleton className="h-56 w-full" />
         <Skeleton className="h-24 w-full" />
       </div>
     );
@@ -179,7 +239,7 @@ export function ProfilePanel() {
           </AnimatePresence>
         </header>
 
-        <form onSubmit={handleSubmit(onSubmit)} noValidate>
+        <form onSubmit={handleSubmit(onSubmitProfile)} noValidate>
           <div className="flex flex-col gap-6 p-6 sm:p-8">
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
               <div className="flex flex-col gap-1.5">
@@ -330,39 +390,261 @@ export function ProfilePanel() {
         </form>
       </section>
 
-      {/* Section 2: Session & Security Strip */}
-      <section className="border-border bg-card grid grid-cols-1 gap-6 rounded-[2px] border px-6 py-6 sm:grid-cols-3 sm:px-8">
-        <div className="flex flex-col gap-1.5">
-          <span className="text-muted-foreground font-mono text-[11px] tracking-[0.08em] uppercase">
-            SESSION STATUS
-          </span>
+      {/* Section 2: Update Password Card */}
+      <section className="border-border bg-background flex flex-col rounded-[2px] border">
+        <header className="border-border flex flex-col gap-1 border-b px-6 py-5 sm:px-8">
           <div className="flex items-center gap-2">
-            <span className="relative flex h-2 w-2" aria-hidden="true">
-              <span className="bg-success absolute inline-flex h-full w-full animate-ping rounded-full opacity-60" />
-              <span className="bg-success relative inline-flex h-2 w-2 rounded-full" />
+            <ShieldCheck
+              aria-hidden="true"
+              className="text-muted-foreground h-4 w-4 stroke-[1.5]"
+            />
+            <h2 className="font-display text-foreground text-3xl leading-tight">
+              Password &amp; Security
+            </h2>
+          </div>
+          <p className="text-muted-foreground font-mono text-[11px] tracking-[0.06em] uppercase">
+            UPDATING YOUR PASSWORD REVOKES ALL ACTIVE SESSIONS
+          </p>
+        </header>
+
+        <form onSubmit={handlePasswordSubmit(onSubmitPassword)} noValidate>
+          <div className="flex flex-col gap-5 p-6 sm:p-8">
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+              {/* Current Password */}
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="security-current-password">
+                  CURRENT PASSWORD
+                </Label>
+                <div className="relative flex items-center">
+                  <Input
+                    id="security-current-password"
+                    type={showCurrentPassword ? "text" : "password"}
+                    autoComplete="current-password"
+                    placeholder="Enter current password"
+                    aria-invalid={Boolean(passwordErrors.currentPassword)}
+                    className="pr-10"
+                    {...registerPassword("currentPassword")}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowCurrentPassword((prev) => !prev)}
+                    aria-label={
+                      showCurrentPassword
+                        ? "Hide current password"
+                        : "Show current password"
+                    }
+                    className="text-muted-foreground hover:text-foreground absolute right-1.5 inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-sm transition-colors"
+                  >
+                    {showCurrentPassword ? (
+                      <EyeOff className="h-4 w-4 stroke-[1.5]" />
+                    ) : (
+                      <Eye className="h-4 w-4 stroke-[1.5]" />
+                    )}
+                  </button>
+                </div>
+                {passwordErrors.currentPassword ? (
+                  <p
+                    role="alert"
+                    className="text-destructive font-mono text-[11px] tracking-[0.06em] uppercase"
+                  >
+                    {passwordErrors.currentPassword.message}
+                  </p>
+                ) : null}
+              </div>
+
+              {/* New Password */}
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="security-new-password">NEW PASSWORD</Label>
+                <div className="relative flex items-center">
+                  <Input
+                    id="security-new-password"
+                    type={showNewPassword ? "text" : "password"}
+                    autoComplete="new-password"
+                    placeholder="Minimum 8 characters"
+                    aria-invalid={Boolean(passwordErrors.newPassword)}
+                    className="pr-10"
+                    {...registerPassword("newPassword")}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowNewPassword((prev) => !prev)}
+                    aria-label={
+                      showNewPassword
+                        ? "Hide new password"
+                        : "Show new password"
+                    }
+                    className="text-muted-foreground hover:text-foreground absolute right-1.5 inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-sm transition-colors"
+                  >
+                    {showNewPassword ? (
+                      <EyeOff className="h-4 w-4 stroke-[1.5]" />
+                    ) : (
+                      <Eye className="h-4 w-4 stroke-[1.5]" />
+                    )}
+                  </button>
+                </div>
+                {passwordErrors.newPassword ? (
+                  <p
+                    role="alert"
+                    className="text-destructive font-mono text-[11px] tracking-[0.06em] uppercase"
+                  >
+                    {passwordErrors.newPassword.message}
+                  </p>
+                ) : null}
+              </div>
+            </div>
+
+            {/* Live Password Strength Meter */}
+            {newPasswordValue.length > 0 ? (
+              <div className="flex flex-col gap-1.5">
+                <div className="grid grid-cols-4 gap-1" aria-hidden="true">
+                  {[1, 2, 3, 4].map((segment) => {
+                    const isActive = segment <= passwordStrength.score;
+                    return (
+                      <span
+                        key={segment}
+                        className="bg-border h-1 overflow-hidden"
+                      >
+                        <motion.span
+                          initial={false}
+                          animate={{ scaleX: isActive ? 1 : 0 }}
+                          transition={{ duration: 0.2, ease: KORA_EASE }}
+                          style={{ originX: 0 }}
+                          className={`block h-full w-full ${TONE_BAR_CLASSES[passwordStrength.tone]}`}
+                        />
+                      </span>
+                    );
+                  })}
+                </div>
+                <span
+                  className={`font-mono text-[11px] tracking-[0.06em] uppercase tabular-nums ${TONE_TEXT_CLASSES[passwordStrength.tone]}`}
+                >
+                  {passwordStrength.label}
+                </span>
+              </div>
+            ) : null}
+          </div>
+
+          <footer className="border-border flex items-center justify-end gap-3 border-t px-6 py-4 sm:px-8">
+            <Button
+              type="submit"
+              variant="secondary"
+              disabled={changePasswordMutation.isPending}
+            >
+              {changePasswordMutation.isPending ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin stroke-[1.5]" />
+                  <span>Updating...</span>
+                </>
+              ) : (
+                "Update Password"
+              )}
+            </Button>
+          </footer>
+        </form>
+      </section>
+
+      {/* Section 3: Session & Security Strip + Sign Out All Devices */}
+      <section className="border-border bg-card flex flex-col gap-6 rounded-[2px] border px-6 py-6 sm:px-8">
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
+          <div className="flex flex-col gap-1.5">
+            <span className="text-muted-foreground font-mono text-[11px] tracking-[0.08em] uppercase">
+              SESSION STATUS
+            </span>
+            <div className="flex items-center gap-2">
+              <span className="relative flex h-2 w-2" aria-hidden="true">
+                <span className="bg-success absolute inline-flex h-full w-full animate-ping rounded-full opacity-60" />
+                <span className="bg-success relative inline-flex h-2 w-2 rounded-full" />
+              </span>
+              <span className="text-foreground font-mono text-[12px] font-medium tracking-[0.08em] uppercase">
+                ACTIVE
+              </span>
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <span className="text-muted-foreground font-mono text-[11px] tracking-[0.08em] uppercase">
+              ACCOUNT ROLE
             </span>
             <span className="text-foreground font-mono text-[12px] font-medium tracking-[0.08em] uppercase">
-              ACTIVE
+              {activeUser?.role ?? "CUSTOMER"}
+            </span>
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <span className="text-muted-foreground font-mono text-[11px] tracking-[0.08em] uppercase">
+              MEMBER SINCE
+            </span>
+            <span className="text-foreground font-mono text-[12px] font-medium tracking-[0.08em] uppercase tabular-nums">
+              {memberSince}
             </span>
           </div>
         </div>
 
-        <div className="flex flex-col gap-1.5">
-          <span className="text-muted-foreground font-mono text-[11px] tracking-[0.08em] uppercase">
-            ACCOUNT ROLE
-          </span>
-          <span className="text-foreground font-mono text-[12px] font-medium tracking-[0.08em] uppercase">
-            {activeUser?.role ?? "CUSTOMER"}
-          </span>
-        </div>
+        <div className="border-border flex flex-col justify-between gap-4 border-t pt-5 sm:flex-row sm:items-center">
+          <div className="flex flex-col gap-0.5">
+            <span className="text-foreground text-sm font-medium">
+              Active Devices &amp; Sessions
+            </span>
+            <p className="text-muted-foreground text-xs">
+              Revoke every active refresh token across all browsers and devices.
+            </p>
+          </div>
 
-        <div className="flex flex-col gap-1.5">
-          <span className="text-muted-foreground font-mono text-[11px] tracking-[0.08em] uppercase">
-            MEMBER SINCE
-          </span>
-          <span className="text-foreground font-mono text-[12px] font-medium tracking-[0.08em] uppercase tabular-nums">
-            {memberSince}
-          </span>
+          <AnimatePresence mode="wait" initial={false}>
+            {confirmLogoutAll ? (
+              <motion.div
+                key="confirm-logout-all"
+                initial={{ opacity: 0, x: 4 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: 4 }}
+                transition={{ duration: 0.14 }}
+                className="flex items-center gap-2.5"
+              >
+                <Button
+                  type="button"
+                  variant="destructive"
+                  size="sm"
+                  disabled={logoutAllMutation.isPending}
+                  onClick={() => logoutAllMutation.mutate()}
+                >
+                  {logoutAllMutation.isPending ? (
+                    <>
+                      <Loader2 className="h-3.5 w-3.5 animate-spin stroke-[1.5]" />
+                      <span>Revoking...</span>
+                    </>
+                  ) : (
+                    "Confirm Sign Out All"
+                  )}
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={logoutAllMutation.isPending}
+                  onClick={() => setConfirmLogoutAll(false)}
+                >
+                  Cancel
+                </Button>
+              </motion.div>
+            ) : (
+              <motion.div
+                key="trigger-logout-all"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+              >
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setConfirmLogoutAll(true)}
+                >
+                  <LogOut className="h-3.5 w-3.5 stroke-[1.5]" />
+                  <span>Sign Out All Devices</span>
+                </Button>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       </section>
     </motion.div>

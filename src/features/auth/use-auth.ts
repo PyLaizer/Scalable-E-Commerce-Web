@@ -8,6 +8,7 @@ import { accountKeys } from "@/features/account/use-account";
 import { useAuthStore } from "@/stores";
 import {
   loginUser,
+  logoutAllSessions,
   logoutUser,
   registerUser,
   resendVerificationEmail,
@@ -84,6 +85,28 @@ export function useLogout() {
       queryClient.clear();
       toast.success("Signed out.");
       router.push("/login");
+    },
+  });
+}
+
+export function useLogoutAll() {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const clearSession = useAuthStore((state) => state.clearSession);
+
+  return useMutation({
+    mutationFn: () => logoutAllSessions(),
+    onSuccess: (data) => {
+      clearSession();
+      queryClient.clear();
+      toast.success(data.message || "All sessions revoked successfully.");
+      router.push("/login");
+    },
+    onError: (error) => {
+      const message = isApiError(error)
+        ? error.message
+        : "Unable to revoke all sessions.";
+      toast.error(message);
     },
   });
 }
