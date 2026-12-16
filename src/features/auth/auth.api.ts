@@ -1,5 +1,9 @@
 import { apiClient } from "@/lib/api";
-import type { AuthSessionResponse } from "@/types/api";
+import type {
+  AuthSessionResponse,
+  ResendVerificationResponse,
+  VerifyEmailResponse,
+} from "@/types/api";
 import type { LoginInput, RegisterInput } from "./schemas";
 
 export function loginUser(payload: LoginInput): Promise<AuthSessionResponse> {
@@ -28,4 +32,19 @@ export async function logoutUser(refreshToken: string | null): Promise<void> {
   } catch {
     // Always allow client-side logout even if token already expired
   }
+}
+
+export function resendVerificationEmail(): Promise<ResendVerificationResponse> {
+  return apiClient.post<ResendVerificationResponse>(
+    "/auth/resend-verification",
+    {}
+  );
+}
+
+export function verifyEmailToken(token: string): Promise<VerifyEmailResponse> {
+  return apiClient.post<VerifyEmailResponse>(
+    "/auth/verify-email",
+    { token },
+    { skipAuth: true, skipRefresh: true }
+  );
 }

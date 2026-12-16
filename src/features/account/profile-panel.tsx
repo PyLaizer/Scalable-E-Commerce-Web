@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AnimatePresence, motion } from "framer-motion";
-import { CheckCircle2, Loader2, X } from "lucide-react";
+import { CheckCircle2, Loader2, Mail, X } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -11,6 +11,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  extractRetryAfterSeconds,
+  useResendVerification,
+} from "@/features/auth/use-auth";
 import { useAuthStore } from "@/stores";
 import { profileSchema, type ProfileInput } from "./schemas";
 import { useProfile, useUpdateProfile } from "./use-account";
@@ -23,7 +27,29 @@ export function ProfilePanel() {
   const storeUser = useAuthStore((state) => state.user);
   const { data: fetchedUser, isLoading } = useProfile();
   const updateProfileMutation = useUpdateProfile();
+  const resendVerificationMutation = useResendVerification();
   const [welcomeDismissed, setWelcomeDismissed] = useState(false);
+  const [cooldownSeconds, setCooldownSeconds] = useState(0);
+
+  useEffect(() => {
+    if (cooldownSeconds <= 0) return;
+    const timer = window.setInterval(() => {
+      setCooldownSeconds((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [cooldownSeconds]);
+
+  const handleResendVerification = () => {
+    resendVerificationMutation.mutate(undefined, {
+      onSuccess: () => setCooldownSeconds(60),
+      onError: (error) => {
+        const retryAfter = extractRetryAfterSeconds(error);
+        if (retryAfter) {
+          setCooldownSeconds(retryAfter);
+        }
+      },
+    });
+  };
 
   const showWelcome = searchParams.get("welcome") === "1" && !welcomeDismissed;
 
@@ -109,8 +135,10 @@ export function ProfilePanel() {
                   ACCOUNT CREATED SUCCESSFULLY
                 </span>
                 <p className="text-foreground text-sm">
-                  Welcome to KŌRA. Your account is active and ready for orders
-                  and saved shipping addresses.
+                  Welcome to KŌRA.{" "}
+                  {activeUser?.emailVerified === false
+                    ? "We've sent a verification link to your email address."
+                    : "Your account is active and ready for orders and saved shipping addresses."}
                 </p>
               </div>
             </div>
@@ -211,6 +239,45 @@ export function ProfilePanel() {
                   </Badge>
                 )}
               </div>
+
+              {activeUser?.emailVerified === false ? (
+                <div className="border-warning/35 bg-warning/10 mt-1 flex flex-col justify-between gap-3 rounded-[2px] border px-4 py-3 sm:flex-row sm:items-center">
+                  <div className="flex items-start gap-2.5">
+                    <Mail
+                      aria-hidden="true"
+                      className="text-warning mt-0.5 h-4 w-4 shrink-0 stroke-[1.5]"
+                    />
+                    <p className="text-foreground text-xs leading-relaxed">
+                      Verify your email address using the link we sent to your
+                      inbox to secure your account.
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    disabled={
+                      resendVerificationMutation.isPending ||
+                      cooldownSeconds > 0
+                    }
+                    onClick={handleResendVerification}
+                    className="shrink-0"
+                  >
+                    {resendVerificationMutation.isPending ? (
+                      <>
+                        <Loader2 className="h-3.5 w-3.5 animate-spin stroke-[1.5]" />
+                        <span>Sending...</span>
+                      </>
+                    ) : cooldownSeconds > 0 ? (
+                      <span className="font-mono text-[11px] tabular-nums">
+                        Resend in {cooldownSeconds}s
+                      </span>
+                    ) : (
+                      "Resend Verification Email"
+                    )}
+                  </Button>
+                </div>
+              ) : null}
             </div>
           </div>
 

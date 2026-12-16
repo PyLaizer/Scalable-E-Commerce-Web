@@ -4,8 +4,15 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { isApiError } from "@/lib/api";
+import { accountKeys } from "@/features/account/use-account";
 import { useAuthStore } from "@/stores";
-import { loginUser, logoutUser, registerUser } from "./auth.api";
+import {
+  loginUser,
+  logoutUser,
+  registerUser,
+  resendVerificationEmail,
+  verifyEmailToken,
+} from "./auth.api";
 import type { LoginInput, RegisterInput } from "./schemas";
 
 export function sanitizeRedirectPath(
@@ -77,6 +84,58 @@ export function useLogout() {
       queryClient.clear();
       toast.success("Signed out.");
       router.push("/login");
+    },
+  });
+}
+
+export function extractRetryAfterSeconds(error: unknown): number | null {
+  if (!isApiError(error) || error.status !== 429) {
+    return null;
+  }
+  if (error.details && typeof error.details === "object") {
+    const record = error.details as Record<string, unknown>;
+    if (
+      typeof record.retryAfterSeconds === "number" &&
+      record.retryAfterSeconds > 0
+    ) {
+      return Math.ceil(record.retryAfterSeconds);
+    }
+  }
+  return 60;
+}
+
+export function useResendVerification() {
+  return useMutation({
+    mutationFn: () => resendVerificationEmail(),
+    onSuccess: (data) => {
+      toast.success(data.message || "Verification email sent.", {
+        description: "Please check your inbox for the verification link.",
+      });
+    },
+    onError: (error) => {
+      const message = isApiError(error)
+        ? error.message
+        : "Unable to send verification email.";
+      toast.error(message);
+    },
+  });
+}
+
+export function useVerifyEmail() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (token: string) => verifyEmailToken(token),
+    onSuccess: (data) => {
+      const currentUser = useAuthStore.getState().user;
+      if (currentUser) {
+        useAuthStore.getState().setUser({
+          ...currentUser,
+          emailVerified: true,
+          emailVerifiedAt: data.emailVerifiedAt,
+        });
+      }
+      void queryClient.invalidateQueries({ queryKey: accountKeys.profile() });
     },
   });
 }

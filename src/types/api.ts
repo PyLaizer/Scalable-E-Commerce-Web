@@ -4,11 +4,23 @@ export interface AuthUser {
   id: string;
   email: string;
   emailVerified?: boolean;
+  emailVerifiedAt?: string | null;
   firstName?: string | null;
   lastName?: string | null;
   role: UserRole;
   createdAt?: string;
   updatedAt?: string;
+}
+
+export interface ResendVerificationResponse {
+  message: string;
+  expiresAt: string;
+}
+
+export interface VerifyEmailResponse {
+  message: string;
+  emailVerified: true;
+  emailVerifiedAt: string;
 }
 
 export interface AuthSessionResponse {

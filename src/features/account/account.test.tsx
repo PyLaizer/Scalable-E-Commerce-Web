@@ -120,6 +120,43 @@ describe("Stage 2 Account Panels", () => {
     expect(await screen.findByText("UNVERIFIED")).toBeInTheDocument();
   });
 
+  it("ProfilePanel triggers resend verification and displays 429 cooldown countdown", async () => {
+    const user = userEvent.setup();
+    fetchMock
+      .mockResolvedValueOnce(
+        jsonResponse({
+          id: "u1",
+          email: "elena@kora-atelier.com",
+          emailVerified: false,
+          emailVerifiedAt: null,
+          firstName: "Elena",
+          lastName: "Vance",
+          role: "CUSTOMER",
+        })
+      )
+      .mockResolvedValueOnce(
+        jsonResponse(
+          {
+            statusCode: 429,
+            message: "Please wait before requesting another email",
+            retryAfterSeconds: 45,
+          },
+          429
+        )
+      );
+
+    renderWithQuery(<ProfilePanel />);
+
+    const resendBtn = await screen.findByRole("button", {
+      name: /resend verification email/i,
+    });
+    await user.click(resendBtn);
+
+    expect(
+      await screen.findByRole("button", { name: /resend in 45s/i })
+    ).toBeDisabled();
+  });
+
   it("AddressesPanel renders saved addresses and handles inline delete confirmation", async () => {
     const user = userEvent.setup();
     const initialAddresses = [
