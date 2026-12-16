@@ -39,7 +39,13 @@ describe("Route Guards", () => {
     useAuthStore.getState().setSession({
       accessToken: "token",
       refreshToken: "refresh",
-      user: { id: "u1", email: "user@kora.test", role: "CUSTOMER" },
+      user: {
+        id: "u1",
+        email: "user@kora.test",
+        firstName: "Jane",
+        lastName: "Doe",
+        role: "CUSTOMER",
+      },
     });
 
     render(
@@ -57,7 +63,13 @@ describe("Route Guards", () => {
     useAuthStore.getState().setSession({
       accessToken: "token",
       refreshToken: "refresh",
-      user: { id: "u1", email: "user@kora.test", role: "CUSTOMER" },
+      user: {
+        id: "u1",
+        email: "user@kora.test",
+        firstName: "Jane",
+        lastName: "Doe",
+        role: "CUSTOMER",
+      },
     });
 
     render(
@@ -76,7 +88,13 @@ describe("Route Guards", () => {
     useAuthStore.getState().setSession({
       accessToken: "token",
       refreshToken: "refresh",
-      user: { id: "u1", email: "user@kora.test", role: "CUSTOMER" },
+      user: {
+        id: "u1",
+        email: "user@kora.test",
+        firstName: "Jane",
+        lastName: "Doe",
+        role: "CUSTOMER",
+      },
     });
 
     const { rerender } = render(
@@ -93,7 +111,13 @@ describe("Route Guards", () => {
     useAuthStore.getState().setSession({
       accessToken: "admin-token",
       refreshToken: "admin-refresh",
-      user: { id: "u2", email: "admin@kora.test", role: "ADMIN" },
+      user: {
+        id: "u2",
+        email: "admin@kora.test",
+        firstName: "Admin",
+        lastName: "User",
+        role: "ADMIN",
+      },
     });
 
     rerender(

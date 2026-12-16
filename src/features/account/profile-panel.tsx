@@ -70,6 +70,7 @@ export function ProfilePanel() {
     defaultValues: {
       firstName: activeUser?.firstName ?? "",
       lastName: activeUser?.lastName ?? "",
+      phone: activeUser?.phone ?? "",
     },
   });
 
@@ -78,6 +79,7 @@ export function ProfilePanel() {
       reset({
         firstName: activeUser.firstName ?? "",
         lastName: activeUser.lastName ?? "",
+        phone: activeUser.phone ?? "",
       });
     }
   }, [activeUser, reset]);
@@ -88,6 +90,7 @@ export function ProfilePanel() {
         reset({
           firstName: updated.firstName ?? "",
           lastName: updated.lastName ?? "",
+          phone: updated.phone ?? "",
         });
       },
     });
@@ -216,6 +219,26 @@ export function ProfilePanel() {
                   </p>
                 ) : null}
               </div>
+            </div>
+
+            {/* Phone Number */}
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="profile-phone">PHONE NUMBER (OPTIONAL)</Label>
+              <Input
+                id="profile-phone"
+                type="tel"
+                placeholder="+1-555-0100"
+                aria-invalid={Boolean(errors.phone)}
+                {...register("phone")}
+              />
+              {errors.phone ? (
+                <p
+                  role="alert"
+                  className="text-destructive font-mono text-[11px] tracking-[0.06em] uppercase"
+                >
+                  {errors.phone.message}
+                </p>
+              ) : null}
             </div>
 
             {/* Read-only Email Row (Truthful Verification State) */}

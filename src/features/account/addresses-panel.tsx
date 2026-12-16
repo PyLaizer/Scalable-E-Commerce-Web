@@ -146,21 +146,16 @@ export function AddressesPanel() {
 
                     <div className="flex flex-col gap-1">
                       <h3 className="text-foreground text-base font-medium">
-                        {address.recipientName}
+                        {address.fullName}
                       </h3>
                       <p className="text-muted-foreground text-[13px] leading-relaxed">
-                        {address.streetLine1}
-                        {address.streetLine2 ? `, ${address.streetLine2}` : ""}
+                        {address.line1}
+                        {address.line2 ? `, ${address.line2}` : ""}
                         <br />
                         {address.city}, {address.state} {address.postalCode}
                         <br />
                         {address.country}
                       </p>
-                      {address.phone ? (
-                        <span className="text-muted-foreground pt-1 font-mono text-[11px] tracking-[0.06em] tabular-nums">
-                          {address.phone}
-                        </span>
-                      ) : null}
                     </div>
                   </div>
 

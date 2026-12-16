@@ -31,15 +31,14 @@ export interface AddressSheetProps {
 }
 
 const EMPTY_VALUES: AddressInput = {
-  label: "HOME",
-  recipientName: "",
-  streetLine1: "",
-  streetLine2: "",
+  label: "Home",
+  fullName: "",
+  line1: "",
+  line2: "",
   city: "",
   state: "",
   postalCode: "",
-  country: "United States",
-  phone: "",
+  country: "US",
   isDefault: false,
 };
 
@@ -62,22 +61,21 @@ export function AddressSheet({
     defaultValues: EMPTY_VALUES,
   });
 
-  const selectedLabel = useWatch({ control, name: "label" }) ?? "HOME";
+  const selectedLabel = useWatch({ control, name: "label" }) ?? "Home";
   const isDefault = useWatch({ control, name: "isDefault" }) ?? false;
 
   useEffect(() => {
     if (!open) return;
     if (editingAddress) {
       reset({
-        label: editingAddress.label || "HOME",
-        recipientName: editingAddress.recipientName,
-        streetLine1: editingAddress.streetLine1,
-        streetLine2: editingAddress.streetLine2 ?? "",
+        label: editingAddress.label || "Home",
+        fullName: editingAddress.fullName,
+        line1: editingAddress.line1,
+        line2: editingAddress.line2 ?? "",
         city: editingAddress.city,
         state: editingAddress.state,
         postalCode: editingAddress.postalCode,
         country: editingAddress.country,
-        phone: editingAddress.phone ?? "",
         isDefault: editingAddress.isDefault,
       });
     } else {
@@ -115,7 +113,8 @@ export function AddressSheet({
               aria-label="Address label"
             >
               {ADDRESS_LABEL_PRESETS.map((preset) => {
-                const active = selectedLabel.toUpperCase() === preset;
+                const active =
+                  selectedLabel.toLowerCase() === preset.toLowerCase();
                 return (
                   <button
                     key={preset}
@@ -139,47 +138,47 @@ export function AddressSheet({
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="addr-recipient">RECIPIENT NAME</Label>
+            <Label htmlFor="addr-fullname">FULL NAME</Label>
             <Input
-              id="addr-recipient"
-              placeholder="Elena Vance"
-              aria-invalid={Boolean(errors.recipientName)}
-              {...register("recipientName")}
+              id="addr-fullname"
+              placeholder="Jane Doe"
+              aria-invalid={Boolean(errors.fullName)}
+              {...register("fullName")}
             />
-            {errors.recipientName ? (
+            {errors.fullName ? (
               <p
                 role="alert"
                 className="text-destructive font-mono text-[11px] uppercase"
               >
-                {errors.recipientName.message}
+                {errors.fullName.message}
               </p>
             ) : null}
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="addr-street1">STREET ADDRESS</Label>
+            <Label htmlFor="addr-line1">STREET ADDRESS</Label>
             <Input
-              id="addr-street1"
-              placeholder="124 Greene Street"
-              aria-invalid={Boolean(errors.streetLine1)}
-              {...register("streetLine1")}
+              id="addr-line1"
+              placeholder="123 Market St"
+              aria-invalid={Boolean(errors.line1)}
+              {...register("line1")}
             />
-            {errors.streetLine1 ? (
+            {errors.line1 ? (
               <p
                 role="alert"
                 className="text-destructive font-mono text-[11px] uppercase"
               >
-                {errors.streetLine1.message}
+                {errors.line1.message}
               </p>
             ) : null}
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="addr-street2">APARTMENT / SUITE (OPTIONAL)</Label>
+            <Label htmlFor="addr-line2">APARTMENT / SUITE (OPTIONAL)</Label>
             <Input
-              id="addr-street2"
-              placeholder="Floor 3"
-              {...register("streetLine2")}
+              id="addr-line2"
+              placeholder="Apt 4B"
+              {...register("line2")}
             />
           </div>
 
@@ -188,7 +187,7 @@ export function AddressSheet({
               <Label htmlFor="addr-city">CITY</Label>
               <Input
                 id="addr-city"
-                placeholder="New York"
+                placeholder="San Francisco"
                 aria-invalid={Boolean(errors.city)}
                 {...register("city")}
               />
@@ -206,7 +205,7 @@ export function AddressSheet({
               <Label htmlFor="addr-state">STATE / PROVINCE</Label>
               <Input
                 id="addr-state"
-                placeholder="NY"
+                placeholder="CA"
                 aria-invalid={Boolean(errors.state)}
                 {...register("state")}
               />
@@ -226,7 +225,7 @@ export function AddressSheet({
               <Label htmlFor="addr-postal">POSTAL CODE</Label>
               <Input
                 id="addr-postal"
-                placeholder="10012"
+                placeholder="94105"
                 aria-invalid={Boolean(errors.postalCode)}
                 {...register("postalCode")}
               />
@@ -244,7 +243,7 @@ export function AddressSheet({
               <Label htmlFor="addr-country">COUNTRY</Label>
               <Input
                 id="addr-country"
-                placeholder="United States"
+                placeholder="US"
                 aria-invalid={Boolean(errors.country)}
                 {...register("country")}
               />
@@ -257,16 +256,6 @@ export function AddressSheet({
                 </p>
               ) : null}
             </div>
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="addr-phone">PHONE NUMBER</Label>
-            <Input
-              id="addr-phone"
-              type="tel"
-              placeholder="+1 (212) 555-0199"
-              {...register("phone")}
-            />
           </div>
 
           {/* Custom Animated Architectural Toggle Switch */}

@@ -68,16 +68,20 @@ describe("Stage 2 Auth utilities & forms", () => {
     expect(
       await screen.findByText(/enter a valid email address/i)
     ).toBeInTheDocument();
-    expect(
-      screen.getByText(/password must be at least 8 characters/i)
-    ).toBeInTheDocument();
+    expect(screen.getByText(/password is required/i)).toBeInTheDocument();
 
     fetchMock.mockResolvedValueOnce(
       new Response(
         JSON.stringify({
           accessToken: "jwt-access",
           refreshToken: "jwt-refresh",
-          user: { id: "u1", email: "elena@kora.test", role: "CUSTOMER" },
+          user: {
+            id: "u1",
+            email: "elena@kora.test",
+            firstName: "Elena",
+            lastName: "Vance",
+            role: "CUSTOMER",
+          },
         }),
         { status: 200, headers: { "content-type": "application/json" } }
       )

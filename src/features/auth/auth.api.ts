@@ -1,32 +1,53 @@
 import { apiClient } from "@/lib/api";
 import type {
   AuthSessionResponse,
+  MessageResponse,
   ResendVerificationResponse,
   VerifyEmailResponse,
 } from "@/types/api";
 import type { LoginInput, RegisterInput } from "./schemas";
 
 export function loginUser(payload: LoginInput): Promise<AuthSessionResponse> {
-  return apiClient.post<AuthSessionResponse>("/auth/login", payload, {
-    skipAuth: true,
-    skipRefresh: true,
-  });
+  return apiClient.post<AuthSessionResponse>(
+    "/auth/login",
+    {
+      email: payload.email,
+      password: payload.password,
+    },
+    {
+      skipAuth: true,
+      skipRefresh: true,
+    }
+  );
 }
 
 export function registerUser(
   payload: RegisterInput
 ): Promise<AuthSessionResponse> {
-  return apiClient.post<AuthSessionResponse>("/auth/register", payload, {
+  const body: Record<string, string> = {
+    email: payload.email,
+    password: payload.password,
+    firstName: payload.firstName,
+    lastName: payload.lastName,
+  };
+  if (payload.phone && payload.phone.trim().length > 0) {
+    body.phone = payload.phone.trim();
+  }
+
+  return apiClient.post<AuthSessionResponse>("/auth/register", body, {
     skipAuth: true,
     skipRefresh: true,
   });
 }
 
 export async function logoutUser(refreshToken: string | null): Promise<void> {
+  if (!refreshToken) {
+    return;
+  }
   try {
-    await apiClient.post<void>(
+    await apiClient.post<MessageResponse>(
       "/auth/logout",
-      refreshToken ? { refreshToken } : {},
+      { refreshToken },
       { skipRefresh: true }
     );
   } catch {
@@ -34,10 +55,13 @@ export async function logoutUser(refreshToken: string | null): Promise<void> {
   }
 }
 
+export function logoutAllSessions(): Promise<MessageResponse> {
+  return apiClient.post<MessageResponse>("/auth/logout-all");
+}
+
 export function resendVerificationEmail(): Promise<ResendVerificationResponse> {
   return apiClient.post<ResendVerificationResponse>(
-    "/auth/resend-verification",
-    {}
+    "/auth/resend-verification"
   );
 }
 

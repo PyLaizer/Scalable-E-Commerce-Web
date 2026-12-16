@@ -162,22 +162,24 @@ describe("Stage 2 Account Panels", () => {
     const initialAddresses = [
       {
         id: "addr-1",
-        label: "HOME",
-        recipientName: "Elena Vance",
-        streetLine1: "412 Mercer Street",
-        streetLine2: "Suite 4B",
+        userId: "u1",
+        label: "Home",
+        fullName: "Elena Vance",
+        line1: "412 Mercer Street",
+        line2: "Suite 4B",
         city: "New York",
         state: "NY",
         postalCode: "10013",
-        country: "United States",
-        phone: "+1 (212) 555-0194",
+        country: "US",
         isDefault: true,
       },
     ];
 
     fetchMock
       .mockResolvedValueOnce(jsonResponse(initialAddresses))
-      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+      .mockResolvedValueOnce(
+        jsonResponse({ message: "Shipping address deleted successfully" })
+      )
       .mockResolvedValueOnce(jsonResponse([]));
 
     renderWithQuery(<AddressesPanel />);

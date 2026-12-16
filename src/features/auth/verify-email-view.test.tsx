@@ -50,6 +50,8 @@ describe("VerifyEmailView", () => {
       user: {
         id: "u1",
         email: "elena@kora.test",
+        firstName: "Elena",
+        lastName: "Vance",
         emailVerified: false,
         emailVerifiedAt: null,
         role: "CUSTOMER",
