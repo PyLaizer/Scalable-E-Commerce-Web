@@ -2,8 +2,9 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AnimatePresence, motion } from "framer-motion";
-import { Loader2 } from "lucide-react";
-import { useEffect } from "react";
+import { CheckCircle2, Loader2, X } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -17,9 +18,19 @@ import { useProfile, useUpdateProfile } from "./use-account";
 const KORA_EASE: [number, number, number, number] = [0.2, 0, 0, 1];
 
 export function ProfilePanel() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const storeUser = useAuthStore((state) => state.user);
   const { data: fetchedUser, isLoading } = useProfile();
   const updateProfileMutation = useUpdateProfile();
+  const [welcomeDismissed, setWelcomeDismissed] = useState(false);
+
+  const showWelcome = searchParams.get("welcome") === "1" && !welcomeDismissed;
+
+  const dismissWelcome = () => {
+    setWelcomeDismissed(true);
+    router.replace("/account");
+  };
 
   const activeUser = fetchedUser ?? storeUser;
 
@@ -76,6 +87,45 @@ export function ProfilePanel() {
       transition={{ duration: 0.28, ease: KORA_EASE }}
       className="flex flex-col gap-8"
     >
+      {/* Account Created Confirmation Banner */}
+      <AnimatePresence>
+        {showWelcome ? (
+          <motion.div
+            key="welcome-banner"
+            role="status"
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.22, ease: KORA_EASE }}
+            className="border-success/40 bg-success/10 flex items-start justify-between gap-4 rounded-[2px] border px-6 py-4"
+          >
+            <div className="flex items-start gap-3">
+              <CheckCircle2
+                aria-hidden="true"
+                className="text-success mt-0.5 h-4 w-4 shrink-0 stroke-[1.75]"
+              />
+              <div className="flex flex-col gap-0.5">
+                <span className="text-success font-mono text-[11px] font-medium tracking-[0.08em] uppercase">
+                  ACCOUNT CREATED SUCCESSFULLY
+                </span>
+                <p className="text-foreground text-sm">
+                  Welcome to KŌRA. Your account is active and ready for orders
+                  and saved shipping addresses.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={dismissWelcome}
+              aria-label="Dismiss welcome message"
+              className="text-muted-foreground hover:bg-card hover:text-foreground inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-sm transition-colors"
+            >
+              <X className="h-4 w-4 stroke-[1.5]" />
+            </button>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
+
       {/* Section 1: Personal Details Card */}
       <section className="border-border bg-background flex flex-col rounded-[2px] border">
         <header className="border-border flex flex-wrap items-center justify-between gap-4 border-b px-6 py-5 sm:px-8">
@@ -140,16 +190,26 @@ export function ProfilePanel() {
               </div>
             </div>
 
-            {/* Read-only Verified Email Row */}
+            {/* Read-only Email Row (Truthful Verification State) */}
             <div className="flex flex-col gap-1.5">
               <Label>EMAIL ADDRESS</Label>
               <div className="border-border bg-card flex items-center justify-between gap-4 rounded-sm border px-3 py-2.5">
                 <span className="text-foreground truncate text-sm">
                   {activeUser?.email ?? "—"}
                 </span>
-                <Badge variant="success" className="shrink-0">
-                  VERIFIED
-                </Badge>
+                {activeUser?.emailVerified === true ? (
+                  <Badge variant="success" className="shrink-0">
+                    VERIFIED
+                  </Badge>
+                ) : activeUser?.emailVerified === false ? (
+                  <Badge variant="warning" className="shrink-0">
+                    UNVERIFIED
+                  </Badge>
+                ) : (
+                  <Badge variant="default" className="shrink-0">
+                    PRIMARY
+                  </Badge>
+                )}
               </div>
             </div>
           </div>

@@ -7,6 +7,14 @@ import { useAuthStore } from "@/stores";
 import { AddressesPanel } from "./addresses-panel";
 import { ProfilePanel } from "./profile-panel";
 
+const replaceMock = vi.fn();
+let mockSearchParams = new URLSearchParams();
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ replace: replaceMock }),
+  useSearchParams: () => mockSearchParams,
+}));
+
 function renderWithQuery(ui: ReactNode) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -29,6 +37,8 @@ describe("Stage 2 Account Panels", () => {
   beforeEach(() => {
     vi.stubGlobal("fetch", fetchMock);
     fetchMock.mockReset();
+    replaceMock.mockReset();
+    mockSearchParams = new URLSearchParams();
     useAuthStore.getState().setSession({
       accessToken: "active-token",
       refreshToken: "refresh-token",
@@ -85,6 +95,29 @@ describe("Stage 2 Account Panels", () => {
     await waitFor(() => {
       expect(useAuthStore.getState().user?.firstName).toBe("Clara");
     });
+    expect(screen.queryByText("VERIFIED")).not.toBeInTheDocument();
+    expect(screen.getByText("PRIMARY")).toBeInTheDocument();
+  });
+
+  it("ProfilePanel displays Account Created welcome banner when welcome=1 is present", async () => {
+    mockSearchParams = new URLSearchParams("welcome=1");
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({
+        id: "u1",
+        email: "elena@kora-atelier.com",
+        emailVerified: false,
+        firstName: "Elena",
+        lastName: "Vance",
+        role: "CUSTOMER",
+      })
+    );
+
+    renderWithQuery(<ProfilePanel />);
+
+    expect(
+      await screen.findByText(/account created successfully/i)
+    ).toBeInTheDocument();
+    expect(await screen.findByText("UNVERIFIED")).toBeInTheDocument();
   });
 
   it("AddressesPanel renders saved addresses and handles inline delete confirmation", async () => {

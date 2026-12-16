@@ -128,6 +128,6 @@ describe("Stage 2 Auth utilities & forms", () => {
     await waitFor(() => {
       expect(useAuthStore.getState().user?.email).toBe("new@kora.test");
     });
-    expect(replaceMock).toHaveBeenCalledWith("/account");
+    expect(replaceMock).toHaveBeenCalledWith("/account?welcome=1");
   });
 });

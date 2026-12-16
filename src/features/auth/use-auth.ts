@@ -46,10 +46,14 @@ export function useRegister(redirectTo?: string | null) {
     mutationFn: (payload: RegisterInput) => registerUser(payload),
     onSuccess: (session) => {
       setSession(session);
-      toast.success("Account created.", {
-        description: "Welcome to KŌRA.",
+      toast.success("Account created successfully.", {
+        description: "Welcome to KŌRA. You are now signed in.",
+        duration: 5000,
       });
-      router.replace(sanitizeRedirectPath(redirectTo, "/account"));
+      const destination = sanitizeRedirectPath(redirectTo, "/account");
+      const target =
+        destination === "/account" ? "/account?welcome=1" : destination;
+      router.replace(target);
     },
     onError: (error) => {
       const message = isApiError(error)
