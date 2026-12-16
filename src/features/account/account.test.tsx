@@ -1,0 +1,130 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import type { ReactNode } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { useAuthStore } from "@/stores";
+import { AddressesPanel } from "./addresses-panel";
+import { ProfilePanel } from "./profile-panel";
+
+function renderWithQuery(ui: ReactNode) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+  return render(
+    <QueryClientProvider client={client}>{ui}</QueryClientProvider>
+  );
+}
+
+function jsonResponse(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json" },
+  });
+}
+
+describe("Stage 2 Account Panels", () => {
+  const fetchMock = vi.fn<typeof fetch>();
+
+  beforeEach(() => {
+    vi.stubGlobal("fetch", fetchMock);
+    fetchMock.mockReset();
+    useAuthStore.getState().setSession({
+      accessToken: "active-token",
+      refreshToken: "refresh-token",
+      user: {
+        id: "u1",
+        email: "elena@kora-atelier.com",
+        firstName: "Elena",
+        lastName: "Vance",
+        role: "CUSTOMER",
+        createdAt: "2026-01-15T00:00:00Z",
+      },
+    });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    useAuthStore.getState().clearSession();
+  });
+
+  it("ProfilePanel reveals UNSAVED CHANGES badge when edited and saves via PATCH /users/me", async () => {
+    const user = userEvent.setup();
+    fetchMock
+      .mockResolvedValueOnce(
+        jsonResponse({
+          id: "u1",
+          email: "elena@kora-atelier.com",
+          firstName: "Elena",
+          lastName: "Vance",
+          role: "CUSTOMER",
+        })
+      )
+      .mockResolvedValueOnce(
+        jsonResponse({
+          id: "u1",
+          email: "elena@kora-atelier.com",
+          firstName: "Clara",
+          lastName: "Vance",
+          role: "CUSTOMER",
+        })
+      );
+
+    renderWithQuery(<ProfilePanel />);
+
+    const firstNameInput = await screen.findByLabelText(/first name/i);
+    await waitFor(() => expect(firstNameInput).toHaveValue("Elena"));
+
+    await user.clear(firstNameInput);
+    await user.type(firstNameInput, "Clara");
+
+    expect(screen.getByText(/unsaved changes/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /save changes/i }));
+
+    await waitFor(() => {
+      expect(useAuthStore.getState().user?.firstName).toBe("Clara");
+    });
+  });
+
+  it("AddressesPanel renders saved addresses and handles inline delete confirmation", async () => {
+    const user = userEvent.setup();
+    const initialAddresses = [
+      {
+        id: "addr-1",
+        label: "HOME",
+        recipientName: "Elena Vance",
+        streetLine1: "412 Mercer Street",
+        streetLine2: "Suite 4B",
+        city: "New York",
+        state: "NY",
+        postalCode: "10013",
+        country: "United States",
+        phone: "+1 (212) 555-0194",
+        isDefault: true,
+      },
+    ];
+
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse(initialAddresses))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+      .mockResolvedValueOnce(jsonResponse([]));
+
+    renderWithQuery(<AddressesPanel />);
+
+    expect(await screen.findByText("Elena Vance")).toBeInTheDocument();
+    expect(screen.getByText("DEFAULT")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /remove/i }));
+    const confirmBtn = await screen.findByRole("button", {
+      name: /confirm remove\?/i,
+    });
+    await user.click(confirmBtn);
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(/no saved destinations yet\./i)
+      ).toBeInTheDocument();
+    });
+  });
+});

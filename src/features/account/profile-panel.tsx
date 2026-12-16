@@ -1,0 +1,220 @@
+"use client";
+
+import { zodResolver } from "@hookform/resolvers/zod";
+import { AnimatePresence, motion } from "framer-motion";
+import { Loader2 } from "lucide-react";
+import { useEffect } from "react";
+import { useForm } from "react-hook-form";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useAuthStore } from "@/stores";
+import { profileSchema, type ProfileInput } from "./schemas";
+import { useProfile, useUpdateProfile } from "./use-account";
+
+const KORA_EASE: [number, number, number, number] = [0.2, 0, 0, 1];
+
+export function ProfilePanel() {
+  const storeUser = useAuthStore((state) => state.user);
+  const { data: fetchedUser, isLoading } = useProfile();
+  const updateProfileMutation = useUpdateProfile();
+
+  const activeUser = fetchedUser ?? storeUser;
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors, isDirty },
+  } = useForm<ProfileInput>({
+    resolver: zodResolver(profileSchema),
+    defaultValues: {
+      firstName: activeUser?.firstName ?? "",
+      lastName: activeUser?.lastName ?? "",
+    },
+  });
+
+  useEffect(() => {
+    if (activeUser) {
+      reset({
+        firstName: activeUser.firstName ?? "",
+        lastName: activeUser.lastName ?? "",
+      });
+    }
+  }, [activeUser, reset]);
+
+  const onSubmit = (values: ProfileInput) => {
+    updateProfileMutation.mutate(values, {
+      onSuccess: (updated) => {
+        reset({
+          firstName: updated.firstName ?? "",
+          lastName: updated.lastName ?? "",
+        });
+      },
+    });
+  };
+
+  if (isLoading && !activeUser) {
+    return (
+      <div className="flex flex-col gap-6">
+        <Skeleton className="h-72 w-full" />
+        <Skeleton className="h-24 w-full" />
+      </div>
+    );
+  }
+
+  const memberSince = activeUser?.createdAt
+    ? new Date(activeUser.createdAt).getFullYear()
+    : 2026;
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.28, ease: KORA_EASE }}
+      className="flex flex-col gap-8"
+    >
+      {/* Section 1: Personal Details Card */}
+      <section className="border-border bg-background flex flex-col rounded-[2px] border">
+        <header className="border-border flex flex-wrap items-center justify-between gap-4 border-b px-6 py-5 sm:px-8">
+          <h2 className="font-display text-foreground text-3xl leading-tight">
+            Personal Details
+          </h2>
+
+          <AnimatePresence>
+            {isDirty ? (
+              <motion.div
+                key="dirty-badge"
+                initial={{ opacity: 0, scale: 0.92 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.92 }}
+                transition={{ duration: 0.16, ease: KORA_EASE }}
+              >
+                <Badge variant="warning">UNSAVED CHANGES</Badge>
+              </motion.div>
+            ) : null}
+          </AnimatePresence>
+        </header>
+
+        <form onSubmit={handleSubmit(onSubmit)} noValidate>
+          <div className="flex flex-col gap-6 p-6 sm:p-8">
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="profile-first-name">FIRST NAME</Label>
+                <Input
+                  id="profile-first-name"
+                  type="text"
+                  placeholder="Elena"
+                  aria-invalid={Boolean(errors.firstName)}
+                  {...register("firstName")}
+                />
+                {errors.firstName ? (
+                  <p
+                    role="alert"
+                    className="text-destructive font-mono text-[11px] tracking-[0.06em] uppercase"
+                  >
+                    {errors.firstName.message}
+                  </p>
+                ) : null}
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="profile-last-name">LAST NAME</Label>
+                <Input
+                  id="profile-last-name"
+                  type="text"
+                  placeholder="Vance"
+                  aria-invalid={Boolean(errors.lastName)}
+                  {...register("lastName")}
+                />
+                {errors.lastName ? (
+                  <p
+                    role="alert"
+                    className="text-destructive font-mono text-[11px] tracking-[0.06em] uppercase"
+                  >
+                    {errors.lastName.message}
+                  </p>
+                ) : null}
+              </div>
+            </div>
+
+            {/* Read-only Verified Email Row */}
+            <div className="flex flex-col gap-1.5">
+              <Label>EMAIL ADDRESS</Label>
+              <div className="border-border bg-card flex items-center justify-between gap-4 rounded-sm border px-3 py-2.5">
+                <span className="text-foreground truncate text-sm">
+                  {activeUser?.email ?? "—"}
+                </span>
+                <Badge variant="success" className="shrink-0">
+                  VERIFIED
+                </Badge>
+              </div>
+            </div>
+          </div>
+
+          <footer className="border-border flex items-center justify-end gap-3 border-t px-6 py-4 sm:px-8">
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={!isDirty || updateProfileMutation.isPending}
+              onClick={() => reset()}
+            >
+              Discard
+            </Button>
+            <Button
+              type="submit"
+              disabled={!isDirty || updateProfileMutation.isPending}
+            >
+              {updateProfileMutation.isPending ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin stroke-[1.5]" />
+                  <span>Saving...</span>
+                </>
+              ) : (
+                "Save Changes"
+              )}
+            </Button>
+          </footer>
+        </form>
+      </section>
+
+      {/* Section 2: Session & Security Strip */}
+      <section className="border-border bg-card grid grid-cols-1 gap-6 rounded-[2px] border px-6 py-6 sm:grid-cols-3 sm:px-8">
+        <div className="flex flex-col gap-1.5">
+          <span className="text-muted-foreground font-mono text-[11px] tracking-[0.08em] uppercase">
+            SESSION STATUS
+          </span>
+          <div className="flex items-center gap-2">
+            <span className="relative flex h-2 w-2" aria-hidden="true">
+              <span className="bg-success absolute inline-flex h-full w-full animate-ping rounded-full opacity-60" />
+              <span className="bg-success relative inline-flex h-2 w-2 rounded-full" />
+            </span>
+            <span className="text-foreground font-mono text-[12px] font-medium tracking-[0.08em] uppercase">
+              ACTIVE
+            </span>
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <span className="text-muted-foreground font-mono text-[11px] tracking-[0.08em] uppercase">
+            ACCOUNT ROLE
+          </span>
+          <span className="text-foreground font-mono text-[12px] font-medium tracking-[0.08em] uppercase">
+            {activeUser?.role ?? "CUSTOMER"}
+          </span>
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <span className="text-muted-foreground font-mono text-[11px] tracking-[0.08em] uppercase">
+            MEMBER SINCE
+          </span>
+          <span className="text-foreground font-mono text-[12px] font-medium tracking-[0.08em] uppercase tabular-nums">
+            {memberSince}
+          </span>
+        </div>
+      </section>
+    </motion.div>
+  );
+}
