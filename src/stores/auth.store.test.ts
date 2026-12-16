@@ -60,7 +60,6 @@ describe("useAuthStore (hybrid token persistence)", () => {
         JSON.stringify({
           accessToken: "restored-access-token",
           refreshToken: "rotated-refresh-token",
-          user: sampleSession.user,
         }),
         { status: 200, headers: { "content-type": "application/json" } }
       )
@@ -70,6 +69,7 @@ describe("useAuthStore (hybrid token persistence)", () => {
     expect(restored).toBe(true);
     expect(useAuthStore.getState().accessToken).toBe("restored-access-token");
     expect(useAuthStore.getState().refreshToken).toBe("rotated-refresh-token");
+    expect(useAuthStore.getState().user).toEqual(sampleSession.user);
   });
 
   it("clears session when hydrateSession refresh fails", async () => {

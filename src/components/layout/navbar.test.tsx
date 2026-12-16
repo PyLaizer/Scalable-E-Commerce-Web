@@ -32,7 +32,13 @@ describe("Navbar", () => {
     useAuthStore.getState().setSession({
       accessToken: "token",
       refreshToken: "refresh",
-      user: { id: "u1", email: "customer@kora.test", role: "CUSTOMER" },
+      user: {
+        id: "u1",
+        email: "customer@kora.test",
+        firstName: "Elena",
+        lastName: "Vance",
+        role: "CUSTOMER",
+      },
     });
 
     render(<Navbar />);
@@ -52,7 +58,13 @@ describe("Navbar", () => {
     useAuthStore.getState().setSession({
       accessToken: "token",
       refreshToken: "refresh",
-      user: { id: "u2", email: "elena@kora-atelier.com", role: "ADMIN" },
+      user: {
+        id: "u2",
+        email: "elena@kora-atelier.com",
+        firstName: "Elena",
+        lastName: "Vance",
+        role: "ADMIN",
+      },
     });
 
     render(<Navbar />);

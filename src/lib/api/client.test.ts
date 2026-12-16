@@ -113,7 +113,6 @@ describe("apiClient", () => {
         return jsonResponse({
           accessToken: "fresh-token",
           refreshToken: "fresh-refresh-token",
-          user: { id: "u1", email: "user@kora.test", role: "CUSTOMER" },
         });
       }
 

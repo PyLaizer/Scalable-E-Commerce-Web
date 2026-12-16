@@ -1,4 +1,4 @@
-import type { ApiErrorPayload, AuthSessionResponse } from "@/types/api";
+import type { ApiErrorPayload, TokenPair } from "@/types/api";
 import { ApiError } from "./errors";
 import { createCorrelationId } from "./headers";
 
@@ -7,7 +7,7 @@ const DEFAULT_API_BASE_URL = "http://localhost:3000/api/v1";
 export interface ApiAuthHandlers {
   getAccessToken: () => string | null;
   getRefreshToken: () => string | null;
-  onTokenRefreshed: (session: AuthSessionResponse) => void;
+  onTokenRefreshed: (tokens: TokenPair) => void;
   onAuthFailure: () => void;
 }
 
@@ -142,8 +142,8 @@ async function refreshAccessToken(): Promise<string | null> {
         return null;
       }
 
-      const data = (await parseResponseBody(response)) as AuthSessionResponse;
-      if (!data?.accessToken) {
+      const data = (await parseResponseBody(response)) as TokenPair;
+      if (!data?.accessToken || !data?.refreshToken) {
         currentHandlers.onAuthFailure();
         return null;
       }
