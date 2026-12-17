@@ -58,30 +58,66 @@ export interface Address {
 
 export type ShippingAddress = Address;
 
+export type ProductSortOption = "newest" | "price_asc" | "price_desc";
+export type AllowedImageContentType = "image/jpeg" | "image/png" | "image/webp";
+
 export interface Category {
   id: string;
   name: string;
   slug: string;
-  description?: string | null;
-  imageUrl?: string | null;
-  parentId?: string | null;
+  description?: string;
+  parentId: string | null;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type CategoryView = Category;
+
+export interface ProductImage {
+  key: string;
+  url: string;
+  alt?: string;
+  isPrimary: boolean;
 }
 
 export interface Product {
   id: string;
+  sku: string;
   name: string;
   slug: string;
-  sku?: string;
-  description?: string | null;
-  price: number;
-  currency?: string;
-  stock: number;
-  images: string[];
-  categoryId?: string | null;
-  category?: Category | null;
-  isActive?: boolean;
-  createdAt?: string;
-  updatedAt?: string;
+  description: string;
+  priceCents: number;
+  currency: string;
+  categoryId: string;
+  attributes: Record<string, string | number | boolean>;
+  images: ProductImage[];
+  stockQuantity: number;
+  reservedQuantity: number;
+  availableQuantity: number;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type ProductView = Product;
+
+export interface QueryProductsParams {
+  page?: number;
+  limit?: number;
+  categoryId?: string;
+  minPriceCents?: number;
+  maxPriceCents?: number;
+  inStock?: boolean;
+  search?: string;
+  sort?: ProductSortOption;
+}
+
+export interface PresignedUploadResult {
+  uploadUrl: string;
+  publicUrl: string;
+  key: string;
+  expiresInSeconds: number;
 }
 
 export interface PaginationMeta {
