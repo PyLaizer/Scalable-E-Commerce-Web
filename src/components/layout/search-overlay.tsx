@@ -1,31 +1,42 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowUpRight, Search, X } from "lucide-react";
+import { ArrowUpRight, Loader2, Search, X } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { listProducts } from "@/features/catalog/catalog.api";
+import { formatPriceCents, getStockStatus } from "@/lib/format";
 import { useUiStore } from "@/stores";
+import type { Product } from "@/types/api";
 
-const QUICK_SUGGESTIONS = [
-  { label: "Monolith Lamp", category: "LIGHTING", href: "/products" },
-  { label: "Travertine Vessels", category: "OBJECTS", href: "/products" },
+const QUICK_LINKS = [
+  { label: "Browse All Objects", category: "CATALOG", href: "/products" },
   {
-    label: "Collection 04 — Autumn/Winter",
-    category: "ARCHIVE",
-    href: "/products",
+    label: "In-Stock Collection",
+    category: "AVAILABILITY",
+    href: "/products?inStock=true",
   },
   {
-    label: "Brushed Aluminum Editions",
-    category: "OBJECTS",
-    href: "/products",
+    label: "Price: Low to High",
+    category: "SORT",
+    href: "/products?sort=price_asc",
+  },
+  {
+    label: "Latest Arrivals",
+    category: "NEWEST",
+    href: "/products?sort=newest",
   },
 ];
 
 export function SearchOverlay() {
+  const router = useRouter();
   const isSearchOpen = useUiStore((state) => state.isSearchOpen);
   const closeSearch = useUiStore((state) => state.closeSearch);
   const toggleSearch = useUiStore((state) => state.toggleSearch);
   const [query, setQuery] = useState("");
+  const [results, setResults] = useState<Product[]>([]);
+  const [isSearching, setIsSearching] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -49,14 +60,48 @@ export function SearchOverlay() {
     }
   }, [isSearchOpen]);
 
-  const filtered = QUICK_SUGGESTIONS.filter((item) => {
-    if (!query.trim()) return true;
-    const q = query.toLowerCase();
-    return (
-      item.label.toLowerCase().includes(q) ||
-      item.category.toLowerCase().includes(q)
-    );
-  });
+  useEffect(() => {
+    if (!isSearchOpen) return;
+    const trimmed = query.trim();
+    if (!trimmed) {
+      return;
+    }
+
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      setIsSearching(true);
+      try {
+        const response = await listProducts({ search: trimmed, limit: 6 });
+        if (!cancelled) {
+          setResults(response.items ?? []);
+        }
+      } catch {
+        if (!cancelled) {
+          setResults([]);
+        }
+      } finally {
+        if (!cancelled) {
+          setIsSearching(false);
+        }
+      }
+    }, 250);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [query, isSearchOpen]);
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const trimmed = query.trim();
+    closeSearch();
+    if (trimmed) {
+      router.push(`/products?search=${encodeURIComponent(trimmed)}`);
+    } else {
+      router.push("/products");
+    }
+  };
 
   return (
     <AnimatePresence>
@@ -83,14 +128,28 @@ export function SearchOverlay() {
             className="border-border bg-background mx-auto w-full border-b"
           >
             <div className="mx-auto max-w-7xl px-6 py-6 sm:px-8">
-              <div className="border-border focus-within:border-primary flex items-center gap-3 border-b pb-4">
-                <Search className="text-muted-foreground h-[18px] w-[18px] shrink-0 stroke-[1.5]" />
+              <form
+                onSubmit={handleSubmit}
+                className="border-border focus-within:border-primary flex items-center gap-3 border-b pb-4"
+              >
+                {isSearching ? (
+                  <Loader2 className="text-primary h-[18px] w-[18px] shrink-0 animate-spin stroke-[1.5]" />
+                ) : (
+                  <Search className="text-muted-foreground h-[18px] w-[18px] shrink-0 stroke-[1.5]" />
+                )}
                 <input
                   ref={inputRef}
                   type="search"
                   value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                  placeholder="Search objects, lighting, materials..."
+                  onChange={(event) => {
+                    const nextVal = event.target.value;
+                    setQuery(nextVal);
+                    if (!nextVal.trim()) {
+                      setResults([]);
+                      setIsSearching(false);
+                    }
+                  }}
+                  placeholder="Search objects, SKU, or descriptions..."
                   className="text-foreground placeholder:text-muted-foreground w-full bg-transparent text-base focus:outline-none"
                 />
                 <kbd className="border-border bg-card text-muted-foreground hidden rounded-[2px] border px-2 py-0.5 font-mono text-[10px] tracking-[0.08em] uppercase sm:inline-block">
@@ -104,38 +163,91 @@ export function SearchOverlay() {
                 >
                   <X className="h-4 w-4 stroke-[1.5]" />
                 </button>
-              </div>
+              </form>
 
               <div className="mt-5">
-                <p className="text-muted-foreground font-mono text-[11px] tracking-[0.08em] uppercase">
-                  Curated Index
-                </p>
-                <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  {filtered.map((item) => (
-                    <Link
-                      key={item.label}
-                      href={item.href}
-                      onClick={closeSearch}
-                      className="group border-border bg-background hover:bg-card flex items-center justify-between rounded-[2px] border px-4 py-3 transition-colors duration-150"
-                    >
-                      <div className="flex flex-col gap-0.5">
-                        <span className="text-foreground group-hover:text-primary text-sm font-medium">
-                          {item.label}
-                        </span>
-                        <span className="text-muted-foreground font-mono text-[10px] tracking-[0.08em] uppercase">
-                          {item.category}
-                        </span>
-                      </div>
-                      <ArrowUpRight className="text-muted-foreground group-hover:text-primary h-4 w-4 stroke-[1.5] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                    </Link>
-                  ))}
-                  {filtered.length === 0 ? (
-                    <p className="text-muted-foreground py-3 text-sm">
-                      No matching entries for &ldquo;{query}&rdquo;. Full
-                      catalog search arrives in Stage 3.
+                {query.trim().length > 0 ? (
+                  <>
+                    <div className="flex items-center justify-between">
+                      <p className="text-muted-foreground font-mono text-[11px] tracking-[0.08em] uppercase">
+                        {isSearching
+                          ? "Searching Catalog..."
+                          : `${results.length} Matching ${results.length === 1 ? "Object" : "Objects"}`}
+                      </p>
+                      <Link
+                        href={`/products?search=${encodeURIComponent(query.trim())}`}
+                        onClick={closeSearch}
+                        className="text-muted-foreground hover:text-primary font-mono text-[11px] tracking-[0.08em] uppercase underline underline-offset-4"
+                      >
+                        View all results →
+                      </Link>
+                    </div>
+
+                    <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                      {results.map((product) => {
+                        const stock = getStockStatus(product.availableQuantity);
+                        return (
+                          <Link
+                            key={product.id}
+                            href={`/products/${product.slug}`}
+                            onClick={closeSearch}
+                            className="group border-border bg-background hover:bg-card flex items-center justify-between gap-4 rounded-[2px] border px-4 py-3 transition-colors duration-150"
+                          >
+                            <div className="flex min-w-0 flex-col gap-0.5">
+                              <span className="text-foreground group-hover:text-primary truncate text-sm font-medium">
+                                {product.name}
+                              </span>
+                              <span className="text-muted-foreground font-mono text-[10px] tracking-[0.08em] uppercase tabular-nums">
+                                {product.sku} · {stock.label}
+                              </span>
+                            </div>
+                            <div className="flex shrink-0 items-center gap-2">
+                              <span className="text-foreground font-mono text-xs tabular-nums">
+                                {formatPriceCents(
+                                  product.priceCents,
+                                  product.currency
+                                )}
+                              </span>
+                              <ArrowUpRight className="text-muted-foreground group-hover:text-primary h-4 w-4 stroke-[1.5] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                            </div>
+                          </Link>
+                        );
+                      })}
+                      {!isSearching && results.length === 0 ? (
+                        <p className="text-muted-foreground py-3 text-sm">
+                          No catalog objects matched &ldquo;{query.trim()}
+                          &rdquo;.
+                        </p>
+                      ) : null}
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <p className="text-muted-foreground font-mono text-[11px] tracking-[0.08em] uppercase">
+                      Curated Index
                     </p>
-                  ) : null}
-                </div>
+                    <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                      {QUICK_LINKS.map((item) => (
+                        <Link
+                          key={item.label}
+                          href={item.href}
+                          onClick={closeSearch}
+                          className="group border-border bg-background hover:bg-card flex items-center justify-between rounded-[2px] border px-4 py-3 transition-colors duration-150"
+                        >
+                          <div className="flex flex-col gap-0.5">
+                            <span className="text-foreground group-hover:text-primary text-sm font-medium">
+                              {item.label}
+                            </span>
+                            <span className="text-muted-foreground font-mono text-[10px] tracking-[0.08em] uppercase">
+                              {item.category}
+                            </span>
+                          </div>
+                          <ArrowUpRight className="text-muted-foreground group-hover:text-primary h-4 w-4 stroke-[1.5] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                        </Link>
+                      ))}
+                    </div>
+                  </>
+                )}
               </div>
             </div>
           </motion.div>
