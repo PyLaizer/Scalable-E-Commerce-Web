@@ -9,7 +9,9 @@ export function Toaster(props: ToasterProps) {
   return (
     <Sonner
       theme={resolvedTheme === "dark" ? "dark" : "light"}
-      position="bottom-right"
+      position="top-right"
+      closeButton
+      duration={5000}
       toastOptions={{
         classNames: {
           toast:

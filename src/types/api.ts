@@ -3,32 +3,60 @@ export type UserRole = "CUSTOMER" | "ADMIN";
 export interface AuthUser {
   id: string;
   email: string;
-  firstName?: string | null;
-  lastName?: string | null;
+  firstName: string;
+  lastName: string;
+  phone?: string | null;
   role: UserRole;
+  isActive?: boolean;
+  emailVerified?: boolean;
+  emailVerifiedAt?: string | null;
   createdAt?: string;
   updatedAt?: string;
 }
 
-export interface AuthSessionResponse {
+export type SanitizedUser = AuthUser;
+
+export interface TokenPair {
   accessToken: string;
   refreshToken: string;
+}
+
+export interface AuthSessionResponse extends TokenPair {
   user: AuthUser;
+}
+
+export interface ResendVerificationResponse {
+  message: string;
+  expiresAt: string;
+}
+
+export interface VerifyEmailResponse {
+  message: string;
+  emailVerified: boolean;
+  emailVerifiedAt: string;
+}
+
+export interface MessageResponse {
+  message: string;
 }
 
 export interface Address {
   id: string;
-  label?: string | null;
-  recipientName: string;
-  streetLine1: string;
-  streetLine2?: string | null;
+  userId?: string;
+  label: string;
+  fullName: string;
+  line1: string;
+  line2: string | null;
   city: string;
   state: string;
   postalCode: string;
   country: string;
-  phone?: string | null;
   isDefault: boolean;
+  createdAt?: string;
+  updatedAt?: string;
 }
+
+export type ShippingAddress = Address;
 
 export interface Category {
   id: string;
@@ -59,8 +87,10 @@ export interface Product {
 export interface PaginationMeta {
   page: number;
   limit: number;
-  total: number;
+  totalItems: number;
   totalPages: number;
+  hasNextPage?: boolean;
+  hasPreviousPage?: boolean;
 }
 
 export interface PaginatedResponse<T> {

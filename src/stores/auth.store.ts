@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { apiClient, configureApiAuth } from "@/lib/api";
-import type { AuthSessionResponse, AuthUser } from "@/types/api";
+import type { AuthSessionResponse, AuthUser, TokenPair } from "@/types/api";
 
 export const AUTH_STORAGE_KEY = "kora-auth-storage";
 
@@ -12,6 +12,7 @@ export interface AuthState {
   isHydrated: boolean;
   isRefreshing: boolean;
   setSession: (session: AuthSessionResponse) => void;
+  setTokens: (tokens: TokenPair) => void;
   setUser: (user: AuthUser) => void;
   clearSession: () => void;
   setHydrated: (hydrated: boolean) => void;
@@ -32,6 +33,12 @@ export const useAuthStore = create<AuthState>()(
           user: session.user,
           accessToken: session.accessToken,
           refreshToken: session.refreshToken,
+        }),
+
+      setTokens: (tokens) =>
+        set({
+          accessToken: tokens.accessToken,
+          refreshToken: tokens.refreshToken,
         }),
 
       setUser: (user) => set({ user }),
@@ -57,15 +64,14 @@ export const useAuthStore = create<AuthState>()(
 
         set({ isRefreshing: true });
         try {
-          const session = await apiClient.post<AuthSessionResponse>(
+          const tokens = await apiClient.post<TokenPair>(
             "/auth/refresh",
             { refreshToken },
             { skipAuth: true, skipRefresh: true }
           );
           set({
-            user: session.user,
-            accessToken: session.accessToken,
-            refreshToken: session.refreshToken,
+            accessToken: tokens.accessToken,
+            refreshToken: tokens.refreshToken,
             isRefreshing: false,
           });
           return true;
@@ -99,7 +105,7 @@ export function bindApiAuthStore(): void {
   configureApiAuth({
     getAccessToken: () => useAuthStore.getState().accessToken,
     getRefreshToken: () => useAuthStore.getState().refreshToken,
-    onTokenRefreshed: (session) => useAuthStore.getState().setSession(session),
+    onTokenRefreshed: (tokens) => useAuthStore.getState().setTokens(tokens),
     onAuthFailure: () => useAuthStore.getState().clearSession(),
   });
 }

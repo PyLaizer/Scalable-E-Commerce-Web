@@ -21,6 +21,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { logoutUser } from "@/features/auth/auth.api";
 import { useAuthStore, useUiStore } from "@/stores";
 import { SearchOverlay } from "./search-overlay";
 import { ThemeToggle } from "./theme-toggle";
@@ -39,7 +40,14 @@ export interface NavbarProps {
 
 export function Navbar({ cartItemCount = 0 }: NavbarProps) {
   const user = useAuthStore((state) => state.user);
+  const refreshToken = useAuthStore((state) => state.refreshToken);
   const clearSession = useAuthStore((state) => state.clearSession);
+
+  const handleSignOut = () => {
+    const token = refreshToken;
+    clearSession();
+    void logoutUser(token);
+  };
 
   const isCartOpen = useUiStore((state) => state.isCartOpen);
   const openCart = useUiStore((state) => state.openCart);
@@ -174,7 +182,7 @@ export function Navbar({ cartItemCount = 0 }: NavbarProps) {
                     ) : null}
                     <DropdownMenuSeparator />
                     <DropdownMenuItem
-                      onSelect={() => clearSession()}
+                      onSelect={handleSignOut}
                       className="text-destructive focus:text-destructive"
                     >
                       Sign Out
